@@ -1,0 +1,23 @@
+# Posts what is due on @dumpstrong. Orlando is UTC-5 until March 14, 2027. Two tries per slot; publish.py never posts twice.
+name: post
+on:
+  schedule:
+    - cron: '3,33 1,11,14,16,17,22,23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: post
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -X utf8 publish.py due
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_MEDIA_BASE: ${{ vars.IG_MEDIA_BASE }}
+      - if: always()
+        run: |
+          git config user.name "ds-social" && git config user.email "actions@users.noreply.github.com"
+          git add posted.json && (git diff --cached --quiet || (git commit -m "posted" && git pull --rebase && git push))
